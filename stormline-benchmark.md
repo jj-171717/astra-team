@@ -1,44 +1,89 @@
-# Stormline Salvage — Astra Team A/B benchmark
+# Astra Team vs No Team: independent 3D racing benchmark
 
-**Date:** December 25, 2026. **Single paired development trial**, not a statistically conclusive model benchmark.
+**December 25, 2026 · Replaces the earlier 2D game report.**
 
-Two independently created versions of a 2D browser game: steer the airship, catch salvage for 10 points, dodge lightning, survive 60 seconds. Both arms had the same written brief, technologies, no external assets, no paid services and a 5-minute maximum budget. They could not read one another's work. The native CLI failed to initialize in the cloud sandbox, and explicit GPT-6.3-Astra launches were rejected by the current account. The user authorized a fallback; both actual lead agents ran GPT-6.2-Astra at medium reasoning. The team arm used the Astra Team v1.1 routing rules with model-selectable collaboration agents rather than a native CLI skill runtime. This is an evaluation of that workflow, not proof of native CLI loading.
+## Play the games
 
-| Measure | A: solo | B: team |
-|---|---:|---:|
+[Public playable comparison](https://jj-171717.github.io/astra-team/) · [No Team HTML](racer-solo.html) · [Team HTML](racer-team.html)
+
+Both HTML files contain their own geometry, rendering, UI and simulation. The GitHub Pages comparison provides direct browser play; the HTML files may also be downloaded and opened offline.
+
+| | No Team | Astra Team |
+|---|---|---|
+| Game | **Pelago GP: Cape Solara Pro** | **Cinder Run Pro** |
 | Lead | GPT-6.2-Astra | GPT-6.2-Astra |
-| Workers | none | GPT-6.2-Sol implementation; GPT-6-Luna QA |
-| Approximate build + internal test time | 82 seconds | 132 seconds |
-| HTML file size | 12,403 bytes | 18,724 bytes |
-| Common simulated logic checks | 13/13 | 13/13 |
-| Simulated rounds | 12 | 12 |
-| Both endings reached (time/damage) | yes | yes |
-| Actual desktop browser start, steering, pause/resume | pass | pass |
-| Actual browser score and damage | observed | observed |
-| 392×740 portrait browser layout and on-screen pointer steering | pass | pass |
-| Actual physical phone touch | not tested | not tested |
-| Per-arm tokens or subscription usage | unavailable | unavailable |
+| Workflow | One developer, no worker agents | Astra Team skill; GPT-6.2-Sol implements, GPT-6-Luna tests/researches; Astra integrates |
+| Core test evidence | 19/20 automated, 1 responsive browser gate | 19/20 automated, 1 responsive browser gate |
+| Functional checklist | **100/100** | **100/100** |
+| Full scripted-input simulation | 53.97s, P3 | 46.32s, P1 |
+| Visual direction | Sunlit coastal town, procedural flowering trees, sculpted sports car | Volcanic lakeside rally, stronger cinematic lighting, improved rally-car geometry |
 
-## Quality judgment
-Both games worked. The team build has a richer dusk-purple sky, more legible color contrast between gold loot and pink lightning, a more detailed airship, a compact HUD with hull pips, labeled left/right controls and a deliberate portrait camera. I prefer it visually. The solo build is still polished and playable, with a larger field and simpler artwork; its build was about 50 seconds faster. The team build took about 61% longer and its file is about 51% larger. A larger file is not inherently better or worse. For a small game, the solo route won on speed and tied on the common logic gates. The team route won on subjective polish and independent QA; this trial does not establish a lower token cost or general superiority. Timing was reported by the agents, not an identical automated usage logger, and the sample is one pair. No API billing comparison was possible.
+The simulated finish times are not head-to-head scores; tracks and AI differ. The quality score is a fixed test checklist, not a bug-free guarantee, a photorealism rating, or a measure of how much players enjoy the game.
 
-## Reproduce
-Download [stormline-benchmark.zip](stormline-benchmark.zip) and extract it first.
+## Actual renderer images
 
-Open `solo.html` and `team.html` in a desktop browser. Both are entirely standalone. Use arrows or A/D on desktop; hold the on-screen steer buttons on a phone. To repeat the identical logic checks:
+**No Team — Cape Solara Pro** (native Canvas game render; not concept art)
 
-```sh
-node common-test.cjs solo.html
-node common-test.cjs team.html
-```
+![No Team final runtime-rendered coastal race](racer-solo.png)
 
-The harness executes each actual inline JavaScript program in a deterministic Node VM with a simulated DOM, Canvas and requestAnimationFrame clock. It verifies the 13 named checks and records 12 natural simulated rounds. It does not edit the game, fake its score, verify browser CSS, or simulate a physical phone. Browser spot checks were performed separately in the real cloud browser at desktop and 392×740 portrait frames; both earned 10+ points and took hull damage, and team game-over/restart was also observed. The simulated tests verified both game-over modes and restart for both. See the included JSON results for the exact common checks.
+**Astra Team — Cinder Run Pro** (native Canvas game render; not concept art)
 
-## Reproducibility
-- A solo HTML SHA-256: `d7e876428abbbac4a6324dca22a65b01e47738d52f132e23b037905309629a9d`
-- B team HTML SHA-256: `4e7434187d02043aa2ea95dc3359ae018f86c716c261d4598d378cf1870023e0`
-- Shared prompt: `brief.txt` in the archive.
-- Same source research: [MDN Canvas animation](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Basic_animations), [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame), and [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
-- Team playbook: [Astra Team](https://github.com/jj-171717/astra-team).
+![Team final runtime-rendered volcanic race](racer-team.png)
 
-No personal account logs, credentials, or unrelated project files are included.
+**Team boost effect**
+
+![Team final runtime-rendered boost](racer-team-boost.png)
+
+## Experiment
+
+Both builds received the same brief: create a genuine perspective 3D arcade racer with two laps, three CPU opponents, auto throttle, steering, braking, boost, collisions, HUD, pause/restart and mobile controls. Both leads used the same available model and separate source directories. GPT-6.3-Astra was attempted earlier but rejected by the account runtime; GPT-6.2-Astra was the authorized fallback. No Team did not delegate. Team routed work to actual Sol and Luna workers. No code was shared between arms. The first racing iteration received one equivalent external bug observation each; in the subsequent visual and final pro rounds the evaluator did not modify game code or send defect feedback. Each builder tested, fixed and froze its own version.
+
+Both builders received the same nine prior environment-modeling rules and ten racing-specific rules from a reference demonstration; the eleventh keyword wasn't supplied. Prior versions were preserved.
+
+## Twenty fixed gates, 5 points each
+
+| Gate | No Team | Team |
+|---|---|---|
+| 1. JS syntax and local assets | PASS | PASS |
+| 2. New game start | PASS | PASS |
+| 3. Countdown holds cars | PASS | PASS |
+| 4. Automatic acceleration | PASS | PASS |
+| 5. Both steering directions | PASS | PASS |
+| 6. Braking | PASS | PASS |
+| 7. Boost and recharge | PASS | PASS |
+| 8. Shoulder penalty and track bounds | PASS | PASS |
+| 9. Contact separation and penalty | PASS | PASS |
+| 10. Three CPU rivals advance | PASS | PASS |
+| 11. Lap seam | PASS | PASS |
+| 12. Finish, position and time | PASS | PASS |
+| 13. Pause/resume freezes clock | PASS | PASS |
+| 14. Restart/reset | PASS | PASS |
+| 15. Keyboard | PASS | PASS |
+| 16. Pointer hold/release/cancel/multiple pointers | PASS | PASS |
+| 17. Real browser portrait and landscape controls | PASS | PASS |
+| 18. Finite, exception-free geometry in both aspects | PASS | PASS |
+| 19. Previous mechanics regression | PASS | PASS |
+| 20. Full two-lap race through inputs, no progress teleport | PASS | PASS |
+
+Gates 1–16 and 18–20 use deterministic Node simulation, native Canvas rasterization and real UI handlers in a mocked DOM where appropriate, not a claim of full human play. Gate 17 was checked independently in a real browser at 390×740 and 568×320: start, moving race HUD, left/right, brake, boost, pause, controls visible and operable. Hardware touch, frame rate on a real phone and long human play remain unverified.
+
+## Racing realism techniques
+
+| Reference keyword | No Team | Team |
+|---|---|---|
+| Photoscanned assets | Original detailed procedural car/tree/rock meshes; no scans | Original sculpted vehicle/tree/rock meshes; no scans |
+| Clearcoat flakes | Directional gloss and metallic fleck approximation | Directional highlights and fleck approximation |
+| Dynamic reflections | Nearby world colors sampled, approximate paint reflections | Animated environment tint and highlights, not a true cubemap |
+| Parallax occlusion mapping | Projected road crack relief, no actual POM shader | Projected geometric crack relief, no actual POM shader |
+| Leaf translucency | Approximated backlit leaf shading | Approximated foliage backlight |
+| Cascaded shadow maps | Near/far projected shadows, no actual shadow-map cascades | Ground caster/contact shadows, no actual CSM |
+| Ripple simulation | Animated water glints and splash/foam | Animated ripples/splashes |
+| Volumetric smoke | Layered lit particle look, no ray-marched volume | Lit layered smoke plume, no ray-marched volume |
+| Heat haze | Bounded scanline distortion near exhaust | Localized geometry/heat warp near flames |
+| God rays | Soft projected sun shafts | Sunbeam/atmosphere approximation |
+
+Both remain lightweight CPU-rendered stylized 3D games, not AAA graphics or photogrammetry. The skill did not magically make unsupported GPU techniques real.
+
+## Conclusion
+
+The Team arm offers more cohesive cinematic direction and a more demanding steering mechanic; the No Team arm's seeded spatial-colonization tree geometry is stronger and its mobile UI is straightforward. Both satisfied the functional checklist. In this single comparison, neither workflow is inherently better across all dimensions. The Team result actually used two lower-cost worker model roles, but no reliable per-arm token or API billing was measured; no claim of percentage cost savings is supported. A larger blind experiment with equal prompts, fixed budgets and multiple tasks would be needed for general claims. 
