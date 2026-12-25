@@ -28,3 +28,9 @@ python3 -m unittest -v test_install
 This checks dry-run, configuration preservation, idempotency, conflicts, override handling, and agent model definitions. Live subagent behavior depends on your actual client and credentials and is not demonstrated by installer tests.
 
 Official docs: [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Skills](https://learn.chatgpt.com/docs/build-skills).
+
+## v1.1 improvements
+
+Only necessary stages are delegated; one worker by default, with parallelism reserved for independent work. The installer records hashes for safe upgrades, preserves customized files, and rolls back already-written files if a later write fails. Backups remain available for recovery.
+
+A custom non-OpenAI provider is never silently switched: install with `--keep-model` first and select an Astra-compatible provider/model in your client if desired. Worker model availability depends on the active provider.

@@ -18,7 +18,10 @@ Astra (the main Codex session) owns the goal, architecture, plan, acceptance che
 Use the installed roles and their explicit model settings, not anonymous agents inheriting Astra for routine work. If the role or its model is unavailable, report it and use the smallest available authorized alternative (Sol for Luna; Astra for Sol). Do not claim a model switch or delegation that did not occur. If the main session is not Astra, tell the user rather than claiming otherwise.
 For each worker give a compact packet: goal, exact scope and files, constraints, acceptance checks, required evidence. Read project guidance first. If a team handoff file is required by the project, read and update it according to those project rules. Reuse an existing worker for a related follow-up when useful; avoid sending the entire chat to every worker.
 
-Keep at most two workers active by default. Allow only one writer on overlapping files; serialize shared GUI, live integration and resource-intensive tests. Never start multiple copies of a memory-heavy application just for parallel QA. Workers do not recursively delegate. Respect existing model, permission and project overrides; no deployment, publication, paid API fallback or permission expansion without authorization.
+Keep one worker active by default; use two only for genuinely independent work with a clear benefit. Allow only one writer on overlapping files; serialize shared GUI, live integration and resource-intensive tests. Never start multiple copies of a memory-heavy application just for parallel QA. Workers do not recursively delegate. Respect existing model, permission and project overrides; no deployment, publication, paid API fallback or permission expansion without authorization.
+
+## Route only the work that is necessary
+Search-only tasks use Luna. Scoped edits use Sol with testing evidence. Independent review is for risky, multi-file, or release-critical changes, not every routine fix. Do not automatically run every stage. Verify the actual model and role through the client when possible; project and provider overrides can change the result. If the selected provider cannot serve the requested model family, report that limitation rather than substituting silently.
 
 ## Escalation
 1. Luna reports failed or ambiguous checks to Sol with evidence instead of guessing.

@@ -2,6 +2,8 @@
 """Install Astra Team in the user's local Codex configuration."""
 from pathlib import Path
 import argparse
+import hashlib
+import json
 import datetime
 import os
 import re
@@ -10,6 +12,114 @@ import tempfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parent
+TEAM = 'astra-team'
+V1_HASHES = {'SKILL.md': 'ba4506168a7b7cc1c5d1e0d6c9a511b73651765ea34de2e581d776fbe33afee0', 'astra-team-luna.toml': '5cc97c178bdae706824d0ba27174be2c0628b0cfba806ee1a3bc2c694e62fb25', 'astra-team-review.toml': '7d44e69fa7544b750eb175279d9ef5d4e530ff6fa754f2c9ee047545d8d11232', 'astra-team-sol.toml': '40ceac1ee5fd64dcb830bc354e5ff225fabaf5ef0a9e871f4847ff9c28701111'}
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def validate_path(path):
+    if any(p.is_symlink() for p in (path, *path.parents)):
+        raise ValueError(f"Refusing linked path: {path}")
+    if path.exists() and not path.is_file():
+        raise ValueError(f"Expected a regular file: {path}")
+    for parent in path.parents:
+        if parent.exists() and not parent.is_dir():
+            raise ValueError(f"Expected a directory: {parent}")
+
+def managed_changes(home, mapping):
+    manifest = home / (TEAM + "-manifest.json")
+    validate_path(manifest)
+    prior = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+    if not isinstance(prior, dict) or (prior and (prior.get("schema") != 1 or not isinstance(prior.get("files"), dict))):
+        raise ValueError("Invalid team manifest")
+    previous = prior.get("files", {})
+    new = {}
+    changes = {}
+    for dest, src in mapping.items():
+        validate_path(dest)
+        key = src.relative_to(ROOT).as_posix()
+        data = src.read_bytes()
+        new[key] = digest(data)
+        if dest.exists():
+            old = dest.read_bytes()
+            if old != data:
+                if digest(old) not in (previous.get(key), V1_HASHES.get(key)):
+                    raise ValueError(f"Locally customized or unknown file: {dest}")
+                changes[dest] = data
+        else:
+            changes[dest] = data
+    record = (json.dumps({"schema": 1, "files": new}, indent=2, sort_keys=True) + "\n").encode()
+    if not manifest.exists() or manifest.read_bytes() != record:
+        changes[manifest] = record
+    return changes
+
+def atomic_write(path, data, mode):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as fp:
+        tmp = Path(fp.name)
+        fp.write(data)
+    try:
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+def apply_changes(home, changes, dry_run):
+    # Preflight every target including the backup parent. Snapshot before writes.
+    base = home / (TEAM + "-backups")
+    validate_path(base / "check-file")
+    originals = {}
+    for p in changes:
+        validate_path(p)
+        originals[p] = (p.read_bytes(), p.stat().st_mode & 0o777) if p.exists() else (None, 0o600)
+    if not changes:
+        print(TEAM + " already installed; no changes.")
+        return
+    for p in changes:
+        print(("Would update " if dry_run else "Update ") + str(p))
+    if dry_run:
+        return
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    backup = base / stamp
+    # Backup file names mirror the Codex or Claude home, and external skill paths
+    # are kept in a separate numbered slot. This directory is private.
+    backup.mkdir(parents=True, mode=0o700)
+    for i, (p, (data, mode)) in enumerate(originals.items()):
+        if data is not None:
+            saved = backup / "codex" / p.relative_to(home) if p.is_relative_to(home) else backup / "external" / str(i) / p.name
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, saved)
+    journal = []
+    try:
+        for p, data in changes.items():
+            previous, mode = originals[p]
+            # Detect concurrent edits made after snapshot, before replacement.
+            validate_path(p)
+            if (p.read_bytes() if p.exists() else None) != previous:
+                raise ValueError(f"File changed during installation: {p}")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(p, data, mode)
+            journal.append(p)
+    except (OSError, ValueError):
+        failed = []
+        for p in reversed(journal):
+            previous, mode = originals[p]
+            try:
+                # Do not silently overwrite an outside edit after our write.
+                if not p.exists() or p.read_bytes() != changes[p]:
+                    raise OSError("File no longer matches installer output")
+                if previous is None:
+                    p.unlink()
+                else:
+                    atomic_write(p, previous, mode)
+            except OSError:
+                failed.append(str(p))
+        if failed:
+            raise OSError(f"Rollback incomplete: {failed}; backup: {backup}")
+        print(f"Rolled back written files. Backup: {backup}")
+        raise
+    print(f"Installed. Backup directory: {backup}\nStart a fresh session to verify.")
+
 MODEL = "gpt-6.3-astra"
 BEGIN = "<!-- astra-team:begin -->"
 END = "<!-- astra-team:end -->"
@@ -20,6 +130,8 @@ Use the $astra-team skill for substantial coding, debugging, research, test and 
 
 def model_config(old):
     parsed = tomllib.loads(old)
+    if parsed.get("model_provider", "openai") != "openai":
+        raise ValueError("Non-OpenAI model provider is configured; use --keep-model to install roles without changing the model/provider")
     if parsed.get("model") == MODEL:
         return old
     if "model" not in parsed:
@@ -57,13 +169,7 @@ def install(codex_home, skills_dir, keep_model=False, dry_run=False):
     copies = {skills_dir/"astra-team/SKILL.md": ROOT/"SKILL.md"}
     for role in ("astra-team-luna", "astra-team-sol", "astra-team-review"):
         copies[codex_home/"agents"/f"{role}.toml"] = ROOT/f"{role}.toml"
-    changes = {}
-    for dest, src in copies.items():
-        data = src.read_bytes()
-        if dest.exists() and dest.read_bytes() != data:
-            raise ValueError(f"Different file already exists: {dest}")
-        if not dest.exists():
-            changes[dest] = data
+    changes = managed_changes(codex_home, copies)
     # Preserve both instruction files when present, as override may later be removed.
     files = [codex_home/"AGENTS.md"]
     override = codex_home/"AGENTS.override.md"
@@ -80,36 +186,7 @@ def install(codex_home, skills_dir, keep_model=False, dry_run=False):
         new = model_config(old)
         if new != old:
             changes[config] = new.encode("utf-8")
-    for p in changes:
-        if any(part.is_symlink() for part in (p, *p.parents)):
-            raise ValueError(f"Refusing to edit linked path: {p}")
-    if not changes:
-        print("Astra Team already installed; no changes.")
-        return
-    for p in changes:
-        print(("Would update " if dry_run else "Update ") + str(p))
-    if dry_run:
-        return
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    backup = codex_home/"astra-team-backups"/stamp
-    backup.mkdir(parents=True, mode=0o700)
-    for p in changes:
-        if p.exists():
-            saved = backup / ("codex" if p.is_relative_to(codex_home) else "skills") / p.relative_to(codex_home if p.is_relative_to(codex_home) else skills_dir)
-            saved.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(p, saved)
-    for p, data in changes.items():
-        p.parent.mkdir(parents=True, exist_ok=True)
-        mode = p.stat().st_mode & 0o777 if p.exists() else 0o600
-        with tempfile.NamedTemporaryFile(dir=p.parent, delete=False) as fp:
-            tmp = Path(fp.name)
-            fp.write(data)
-        try:
-            os.chmod(tmp, mode)
-            os.replace(tmp, p)
-        finally:
-            tmp.unlink(missing_ok=True)
-    print(f"Installed. Backup directory: {backup}\nStart a fresh Codex session to verify.")
+    apply_changes(codex_home, changes, dry_run)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
