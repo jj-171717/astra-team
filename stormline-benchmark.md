@@ -1,89 +1,78 @@
-# Astra Team vs No Team: independent 3D racing benchmark
+# Astra Team vs No Team: one-prompt 3D racing rematch
 
-**December 25, 2026 · Replaces the earlier 2D game report.**
+December 25–26, 2026 · Independent fresh builds · GPT-6.2-Astra
 
-## Play the games
+## Play the latest games
 
-[Public playable comparison](https://jj-171717.github.io/astra-team/) · [No Team HTML](racer-solo.html) · [Team HTML](racer-team.html)
+[Public playable comparison](https://jj-171717.github.io/astra-team/) · [A — Team](https://jj-171717.github.io/astra-team/master-a-team.html) · [B — Solo](https://jj-171717.github.io/astra-team/master-b-solo.html)
 
-Both HTML files contain their own geometry, rendering, UI and simulation. The GitHub Pages comparison provides direct browser play; the HTML files may also be downloaded and opened offline.
-
-| | No Team | Astra Team |
+| | A — **Astra Team** | B — **Single agent (No Team)** |
 |---|---|---|
-| Game | **Pelago GP: Cape Solara Pro** | **Cinder Run Pro** |
-| Lead | GPT-6.2-Astra | GPT-6.2-Astra |
-| Workflow | One developer, no worker agents | Astra Team skill; GPT-6.2-Sol implements, GPT-6-Luna tests/researches; Astra integrates |
-| Core test evidence | 19/20 automated, 1 responsive browser gate | 19/20 automated, 1 responsive browser gate |
-| Functional checklist | **100/100** | **100/100** |
-| Full scripted-input simulation | 53.97s, P3 | 46.32s, P1 |
-| Visual direction | Sunlit coastal town, procedural flowering trees, sculpted sports car | Volcanic lakeside rally, stronger cinematic lighting, improved rally-car geometry |
+| Game | **Corsa Litoranea: Costa di Mirto** | **Porto Aurelia** |
+| Visual identifier | Gold sports car, coastal village, lighthouse | Teal sports car, olive groves, aqueduct |
+| Lead | GPT-6.2-Astra (medium) | GPT-6.2-Astra (medium) |
+| Workers | GPT-6.2-Sol, GPT-6-Luna | None |
+| Functional QA | **100/100 (20/20)** | **100/100 (20/20)** |
+| Scripted-input completion | First, 31.477 s | First, 35.13 s |
+| Renderer | Perspective Canvas geometry, painter sorting | WebGL 1 shaders; depth-buffered software fallback |
+| Owner's graphics preference | **Preferred** | Not preferred in latest comparison |
 
-The simulated finish times are not head-to-head scores; tracks and AI differ. The quality score is a fixed test checklist, not a bug-free guarantee, a photorealism rating, or a measure of how much players enjoy the game.
+The project owner preferred Solo graphics in the previous round, then preferred Team graphics in this latest fresh rematch. This is one person's subjective judgment, not a population-wide finding or proof that the skill alone caused the change. Track lengths and opponent difficulty differ, so race times cannot be compared head-to-head.
 
-## Actual renderer images
+## Actual game-rendered images
 
-**No Team — Cape Solara Pro** (native Canvas game render; not concept art)
+### A — Astra Team
+![A: Team Corsa Litoranea live scene](master-a-team.png)
 
-![No Team final runtime-rendered coastal race](racer-solo.png)
+### B — No Team
+![B: Solo Porto Aurelia live scene, software renderer](master-b-solo.png)
 
-**Astra Team — Cinder Run Pro** (native Canvas game render; not concept art)
+Mobile scene captures (HUD excluded): [Team portrait](master-a-team-portrait.png) · [Solo portrait](master-b-solo-portrait.png). These are actual native scene renders, not concept art. Browser layout was checked separately.
 
-![Team final runtime-rendered volcanic race](racer-team.png)
+## Experiment design
 
-**Team boost effect**
+Both leads received the same [1,131-word master prompt](master-racing-brief.md), SHA-256 `59fc004aac79c621b5e9b841b84c7fa7c6cd2eb8921ecf25f2eef774711ec13c`, from scratch in isolated directories. Both used the same lead model and medium reasoning. Neither saw the other arm or previous game assets. The evaluator did not edit either game or send corrective prompts during the run.
 
-![Team final runtime-rendered boost](racer-team-boost.png)
+Only A received the updated Astra Team skill. Astra personally directed the art, implemented the renderer and reviewed actual before/after raster output. Sol owned scoped implementation and Luna independently checked mechanical and render evidence. B completed its game without delegation. The owner was initially offered A/B without workflow labels, then asked which was Team before confirming preference; this is not a rigorously blinded final vote.
 
-## Experiment
+The common brief included nine environment modeling rules, ten visible racing-visual rules, and the same 20 functional gates. Unsupported physical techniques were disclosed; neither game used genuine photoscans, real PBR material systems, true cascaded shadow mapping, refraction or volumetric ray marching. Solo implemented more advanced genuine WebGL rendering; Team was visually preferred despite its simpler renderer.
 
-Both builds received the same brief: create a genuine perspective 3D arcade racer with two laps, three CPU opponents, auto throttle, steering, braking, boost, collisions, HUD, pause/restart and mobile controls. Both leads used the same available model and separate source directories. GPT-6.3-Astra was attempted earlier but rejected by the account runtime; GPT-6.2-Astra was the authorized fallback. No Team did not delegate. Team routed work to actual Sol and Luna workers. No code was shared between arms. The first racing iteration received one equivalent external bug observation each; in the subsequent visual and final pro rounds the evaluator did not modify game code or send defect feedback. Each builder tested, fixed and froze its own version.
+## Fixed functional gates
 
-Both builders received the same nine prior environment-modeling rules and ten racing-specific rules from a reference demonstration; the eleventh keyword wasn't supplied. Prior versions were preserved.
-
-## Twenty fixed gates, 5 points each
-
-| Gate | No Team | Team |
+| Gate | A — Team | B — Solo |
 |---|---|---|
-| 1. JS syntax and local assets | PASS | PASS |
-| 2. New game start | PASS | PASS |
-| 3. Countdown holds cars | PASS | PASS |
-| 4. Automatic acceleration | PASS | PASS |
-| 5. Both steering directions | PASS | PASS |
-| 6. Braking | PASS | PASS |
-| 7. Boost and recharge | PASS | PASS |
-| 8. Shoulder penalty and track bounds | PASS | PASS |
-| 9. Contact separation and penalty | PASS | PASS |
-| 10. Three CPU rivals advance | PASS | PASS |
-| 11. Lap seam | PASS | PASS |
-| 12. Finish, position and time | PASS | PASS |
-| 13. Pause/resume freezes clock | PASS | PASS |
-| 14. Restart/reset | PASS | PASS |
-| 15. Keyboard | PASS | PASS |
-| 16. Pointer hold/release/cancel/multiple pointers | PASS | PASS |
-| 17. Real browser portrait and landscape controls | PASS | PASS |
-| 18. Finite, exception-free geometry in both aspects | PASS | PASS |
-| 19. Previous mechanics regression | PASS | PASS |
-| 20. Full two-lap race through inputs, no progress teleport | PASS | PASS |
+| 1 Syntax and local assets | PASS | PASS |
+| 2 Normal new game start | PASS | PASS |
+| 3 Stable countdown | PASS | PASS |
+| 4 Automatic acceleration | PASS | PASS |
+| 5 Steering both directions | PASS | PASS |
+| 6 Braking | PASS | PASS |
+| 7 Boost and recharge | PASS | PASS |
+| 8 Shoulder penalty and bounds | PASS | PASS |
+| 9 Collision and separation | PASS | PASS |
+| 10 Three moving AI rivals | PASS | PASS |
+| 11 Lap seam | PASS | PASS |
+| 12 Results, position and time | PASS | PASS |
+| 13 Pause and resume | PASS | PASS |
+| 14 Restart/reset | PASS | PASS |
+| 15 Keyboard | PASS | PASS |
+| 16 Pointer hold/release/cancel/multiple pointers | PASS | PASS |
+| 17 Actual browser responsive fit and controls | PASS | PASS |
+| 18 Finite native geometry/rendering | PASS | PASS |
+| 19 Final regression | PASS | PASS |
+| 20 Full two-lap race through normal inputs | PASS | PASS |
 
-Gates 1–16 and 18–20 use deterministic Node simulation, native Canvas rasterization and real UI handlers in a mocked DOM where appropriate, not a claim of full human play. Gate 17 was checked independently in a real browser at 390×740 and 568×320: start, moving race HUD, left/right, brake, boost, pause, controls visible and operable. Hardware touch, frame rate on a real phone and long human play remain unverified.
+Each builder independently passed 19/20 gates offline; the evaluator passed gate 17 in an actual browser at 390×740, 568×320 and 1280×720. Start, moving HUD, all four driving controls, and pause were reachable and operated at every size. Other checks use deterministic simulation, native rasterization and mocked UI handlers where appropriate. 100/100 means these limited gates passed, not bug-free software, physical-device performance or guaranteed player satisfaction.
 
-## Racing realism techniques
+## Reproduce
 
-| Reference keyword | No Team | Team |
-|---|---|---|
-| Photoscanned assets | Original detailed procedural car/tree/rock meshes; no scans | Original sculpted vehicle/tree/rock meshes; no scans |
-| Clearcoat flakes | Directional gloss and metallic fleck approximation | Directional highlights and fleck approximation |
-| Dynamic reflections | Nearby world colors sampled, approximate paint reflections | Animated environment tint and highlights, not a true cubemap |
-| Parallax occlusion mapping | Projected road crack relief, no actual POM shader | Projected geometric crack relief, no actual POM shader |
-| Leaf translucency | Approximated backlit leaf shading | Approximated foliage backlight |
-| Cascaded shadow maps | Near/far projected shadows, no actual shadow-map cascades | Ground caster/contact shadows, no actual CSM |
-| Ripple simulation | Animated water glints and splash/foam | Animated ripples/splashes |
-| Volumetric smoke | Layered lit particle look, no ray-marched volume | Lit layered smoke plume, no ray-marched volume |
-| Heat haze | Bounded scanline distortion near exhaust | Localized geometry/heat warp near flames |
-| God rays | Soft projected sun shafts | Sunbeam/atmosphere approximation |
+[Download original frozen source, test scripts and evidence](master-racing-source.zip). The two public HTML demos inline the original scripts/styles for convenient offline play; the ZIP includes the unchanged multi-file originals.
 
-Both remain lightweight CPU-rendered stylized 3D games, not AAA graphics or photogrammetry. The skill did not magically make unsupported GPU techniques real.
+- A manifest SHA-256: `ae38b8d563fa7f227202c194a3a4f1b6f78ab380797c377b6fd9dfb06575c390`
+- B manifest SHA-256: `6a32e97e8e01533807f0c9e6b5b0cf64d51125cb57919d1c8217aee20a97f601`
 
-## Conclusion
+Each arm includes its README and checksum manifest. Check with `sha256sum -c BUILD.sha256` within the arm directory. Native raster and Mesa EGL/GLES tests have optional development-only dependencies. Actual GPU/phone performance and cost or token savings were not measured. GPT-6.3-Astra was attempted but unavailable to the runtime; no results for that model or Claude are claimed.
 
-The Team arm offers more cohesive cinematic direction and a more demanding steering mechanic; the No Team arm's seeded spatial-colonization tree geometry is stronger and its mobile UI is straightforward. Both satisfied the functional checklist. In this single comparison, neither workflow is inherently better across all dimensions. The Team result actually used two lower-cost worker model roles, but no reliable per-arm token or API billing was measured; no claim of percentage cost savings is supported. A larger blind experiment with equal prompts, fixed budgets and multiple tasks would be needed for general claims. 
+## Earlier comparison
+
+The [previous racing benchmark](racing-pro-benchmark.md) is archived for transparency: both builds passed the same functional checklist, but the owner preferred Solo graphics. That observation motivated the lead-owned creative-direction rule in both Astra Team and Opus Team. The rematch is a useful result, not enough evidence to guarantee that delegation always improves output.
