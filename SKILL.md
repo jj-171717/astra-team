@@ -29,3 +29,16 @@ Search-only tasks use Luna. Scoped edits use Sol with testing evidence. Independ
 3. Astra chooses the next smallest justified step; stop when the acceptance criteria are met or a real blocker prevents progress. Do not retry indefinitely.
 
 Verify the result at the actual entry point the user uses, not just via static inspection. Astra checks changed behavior and the final diff. Mark failed and unrun checks separately. Keep logs short and reference evidence rather than reprinting it. Report models actually used, changes, verified tests, and blockers. Keep reusable context compact and avoid unsupported promises of cache hits, quota savings or costs.
+
+## Visual and creative quality gate
+
+For visual-first work (graphics, art, models, scenes, game presentation, or UI), Astra owns taste and creative direction directly. Prefer a single lead when creative cohesion is the main task and delegation would fragment it. Use a worker only for a bounded, clearly specified implementation or verification task.
+
+- Before assigning assets, inspect references or existing renders and choose a coherent silhouette, proportions, palette, materials, lighting, composition, and target device. Write a compact visual brief with concrete acceptance examples; avoid sending workers a list of effects without a design goal.
+- Sol implements the assets/code against that brief. Luna measures technical quality, paths, render budgets and regressions, not artistic merit. Do not equate checklists or feature counts with a beautiful result.
+- Astra personally inspects actual output at representative viewpoints and at the user's intended display sizes, including hero assets, scene depth, edge cases and readability. Compare before/after under similar conditions. If the result is weak, choose the highest-impact change and give one precise refinement brief; keep the prior version if the revision is worse.
+- Keep functional test scores separate from visual judgments, label approximation versus native rendering, and distinguish mocked renders from live user-device evidence. User feedback overrides subjective preferences; do not claim a visual win or cost saving without evidence.
+
+## Benchmark evidence (not a promise)
+
+The [published racing benchmark](https://github.com/jj-171717/astra-team/blob/main/stormline-benchmark.md) used GPT-6.2-Astra as the lead in both arms. Team used GPT-6.2-Sol and GPT-6-Luna workers. A previous 2D experiment passed 13/13 shared logic checks in both arms; the 3D experiment passed the 20-gate functional checklist in both arms, but human feedback preferred the solo graphics. These are small, task-specific results; they motivate the creative lead gate, not a general model ranking or savings claim. GPT-6.3-Astra could not launch on the test account (unsupported model), so a 6.3 comparison remains unrun. Never blend outcomes from different lead models or count a rejected launch as a result.
