@@ -34,3 +34,9 @@ Official docs: [Subagents](https://learn.chatgpt.com/docs/agent-configuration/su
 Only necessary stages are delegated; one worker by default, with parallelism reserved for independent work. The installer records hashes for safe upgrades, preserves customized files, and rolls back already-written files if a later write fails. Backups remain available for recovery.
 
 A custom non-OpenAI provider is never silently switched: install with `--keep-model` first and select an Astra-compatible provider/model in your client if desired. Worker model availability depends on the active provider.
+
+
+## Racing benchmarks
+
+- **GPT-6.3-Astra short-prompt rematch:** [report, screenshots and source](short-prompt-63/short-prompt-benchmark.md) · [play both games](https://jj-171717.github.io/astra-team/short-prompt-63/). A = Team; B = Solo. Different open-ended game designs; the prompt omitted the original fixed checklist, so no comparable 100/100 score is claimed.
+- **GPT-6.2-Astra full-prompt rematch:** [report](stormline-benchmark.md) · [play both](https://jj-171717.github.io/astra-team/). Previous results remain intact.
