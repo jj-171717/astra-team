@@ -1,0 +1,32 @@
+[
+  {
+    "variant": "A",
+    "touch": false,
+    "errors": [],
+    "speed": "106",
+    "brakeSpeed": "0",
+    "pause": true
+  },
+  {
+    "variant": "A",
+    "touch": true,
+    "errors": [],
+    "speed": "106",
+    "pause": true
+  },
+  {
+    "variant": "B",
+    "touch": false,
+    "errors": [],
+    "speed": "108",
+    "brakeSpeed": "0",
+    "pause": true
+  },
+  {
+    "variant": "B",
+    "touch": true,
+    "errors": [],
+    "speed": "108",
+    "pause": true
+  }
+]
