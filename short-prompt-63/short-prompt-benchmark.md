@@ -31,3 +31,8 @@ Both HTML files were evaluated unchanged in Chromium SwiftShader. Both booted, l
 Team's visual presentation uses a coastal environment, stylized gradients, typography and HUD; Solo creates a desert race with a clearly visible pack and powerful contrasting palette. User preference remains open. Test coverage and delivery time do not establish graphical superiority or overall LLM performance.
 
 Source and underlying evidence: [Team archive](team-source.zip), [Solo archive](solo-source.zip), [layout checks](results.json), [controlled input checks](controlled.json). Phones: [A](A-controlled-phone.png), [B](B-controlled-phone.png).
+
+
+## Public hosting verification
+
+[Play both frozen games on GitHub Pages](https://jj-171717.github.io/astra-team/short-prompt-63/). The public landing page and both game URLs loaded after deployment. Both need WebGL; the managed live browser has GPU/WebGL disabled. A displayed a clear WebGL 2 requirement; B displayed its title/menu but the renderer logged an error creating a WebGL context. This is separate from the successful SwiftShader browser tests above (with graphics support enabled). No fallback renderer exists in either frozen build; actual phone/device performance is not established. Open in a WebGL-capable browser to play.
