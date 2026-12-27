@@ -42,3 +42,24 @@ For visual-first work (graphics, art, models, scenes, game presentation, or UI),
 ## Benchmark evidence (not a promise)
 
 The [published racing benchmark](https://github.com/jj-171717/astra-team/blob/main/stormline-benchmark.md) used GPT-6.2-Astra as the lead in both arms. Team used GPT-6.2-Sol and GPT-6-Luna workers. A previous 2D experiment passed 13/13 shared logic checks in both arms; the 3D experiment passed the 20-gate functional checklist in both arms, but human feedback preferred the solo graphics. These are small, task-specific results; they motivate the creative lead gate, not a general model ranking or savings claim. GPT-6.3-Astra could not launch on the test account (unsupported model), so a 6.3 comparison remains unrun. Never blend outcomes from different lead models or count a rejected launch as a result.
+
+## Specialist orchestration and feedback loop
+
+Astra is MAIN: maintain a compact task graph with IDs, dependencies, owners, scope, acceptance checks, status and evidence. Dispatch ready tasks only. Specialists are assignments on existing native roles, not additional models.
+
+| Specialist | Owner | Deliverable |
+| --- | --- | --- |
+| Planner / architect | Astra | Task graph and acceptance gates |
+| Researcher | astra-team-luna | Facts and source references |
+| Developer / debugger | astra-team-sol | Scoped patch and regression checks |
+| QA | astra-team-luna for routine checks; astra-team-sol for behavioral checks | Actual test evidence |
+| Independent reviewer / defensive security reviewer | astra-team-review | Correctness, permissions, dependencies and regressions |
+| Integrator / learning owner | Astra | Acceptance and reusable lessons |
+
+Lifecycle: plan → delegate → implement → test → fix → independently verify when warranted → integrate → learn. Each worker returns task ID, changed files, commands/results, blockers and next recommendation. MAIN updates the task graph on each handoff; failed checks reopen the task and block acceptance. Preserve existing concurrency and escalation limits; do not spawn every specialist for every task. Independent review must use a different worker from the author. Test real entry points after major changes where available; distinguish static checks from live tests.
+
+### Shared learning and coding discipline
+
+Maintain a compact project-local handoff and lessons record following existing project conventions. Record verified reusable lessons, evidence and applicability; distinguish hypotheses from proven rules. MAIN reads existing guidance before work and applies authorized skill improvements after meaningful findings. Never expose private project data or secrets in public skills. Preserve DRY, descriptive function and variable names that tell the logical story, and simple comments for non-obvious logic. For projects adopting the user's 15-line function rule, exclude standalone curly braces and do not sacrifice readability or correctness. Respect stricter project guidance.
+
+This is instruction-driven orchestration, not a persistent agent service. Report unavailable native roles, unrun tests and unresolved blockers explicitly. No offensive operations, permission expansion or unauthorized publication.
