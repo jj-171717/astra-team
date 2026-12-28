@@ -36,7 +36,8 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("# lead",config.read_text())
         self.assertIn("already installed",self.run_install().stdout)
         self.assertTrue((self.codex/"AGENTS.md").read_text().startswith("Existing guidance\n"))
-        self.assertTrue((self.skills/"astra-team/SKILL.md").exists())
+        for name in ("SKILL.md","visual-work.md"):
+            self.assertEqual((self.skills/"astra-team"/name).read_bytes(),(ROOT/name).read_bytes())
         self.assertEqual(len(list((self.codex/"agents").glob("*.toml"))),3)
         backup=next((self.codex/"astra-team-backups").iterdir())
         self.assertEqual((backup/"codex/config.toml").read_text(),initial)

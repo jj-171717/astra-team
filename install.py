@@ -13,7 +13,24 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent
 TEAM = 'astra-team'
-V1_HASHES = {'SKILL.md': 'ba4506168a7b7cc1c5d1e0d6c9a511b73651765ea34de2e581d776fbe33afee0', 'astra-team-luna.toml': '5cc97c178bdae706824d0ba27174be2c0628b0cfba806ee1a3bc2c694e62fb25', 'astra-team-review.toml': '7d44e69fa7544b750eb175279d9ef5d4e530ff6fa754f2c9ee047545d8d11232', 'astra-team-sol.toml': '40ceac1ee5fd64dcb830bc354e5ff225fabaf5ef0a9e871f4847ff9c28701111'}
+# Every released version of each file, so upgrades work without a manifest.
+KNOWN_HASHES = {
+    'SKILL.md': (
+        'd4a85e3c881b11db65fd6ff95dd3f0674b4e05009a749716644c9be3143c69fd',
+        '74b429d7419988ab188db1d77c500b7705ab368ce3a6e737debaf5ebed54468b',
+        'b3752f331821453bad114487e8c54e42b2e98c2295aa615dc55d48cc4a0e0be7',
+        'ba4506168a7b7cc1c5d1e0d6c9a511b73651765ea34de2e581d776fbe33afee0',
+    ),
+    'astra-team-luna.toml': (
+        '5cc97c178bdae706824d0ba27174be2c0628b0cfba806ee1a3bc2c694e62fb25',
+    ),
+    'astra-team-review.toml': (
+        '7d44e69fa7544b750eb175279d9ef5d4e530ff6fa754f2c9ee047545d8d11232',
+    ),
+    'astra-team-sol.toml': (
+        '40ceac1ee5fd64dcb830bc354e5ff225fabaf5ef0a9e871f4847ff9c28701111',
+    ),
+}
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -44,7 +61,7 @@ def managed_changes(home, mapping):
         if dest.exists():
             old = dest.read_bytes()
             if old != data:
-                if digest(old) not in (previous.get(key), V1_HASHES.get(key)):
+                if digest(old) not in (previous.get(key), *KNOWN_HASHES.get(key, ())):
                     raise ValueError(f"Locally customized or unknown file: {dest}")
                 changes[dest] = data
         else:
@@ -125,7 +142,7 @@ BEGIN = "<!-- astra-team:begin -->"
 END = "<!-- astra-team:end -->"
 BLOCK = f"""{BEGIN}
 ## Astra Team (default workflow)
-Use the $astra-team skill for substantial coding, debugging, research, test and review tasks. GPT-6.3-Astra leads and decides; use the named astra-team-luna role for discovery and routine checks, astra-team-sol for implementation and behavioral tests, and astra-team-review for independent review. Escalate failures Luna → Sol → Astra. Answer trivial tasks directly. Do not recursively delegate from a worker. Respect project instructions and permissions, avoid overlapping writes, and verify actual results.
+Use the $astra-team skill for substantial coding, debugging, research, test and review tasks. GPT-6.3-Astra only plans and decides; it hands each checklist item to a fresh specialist with a brief and the earlier notes: astra-team-luna scouts and runs routine checks, astra-team-sol builds and tests, astra-team-review checks independently. Escalate failures Luna → Sol → Astra. Answer trivial tasks directly. Do not recursively delegate from a worker. Respect project instructions and permissions, avoid overlapping writes, and verify actual results.
 {END}"""
 
 def model_config(old):
@@ -166,7 +183,7 @@ def guidance(old):
 
 def install(codex_home, skills_dir, keep_model=False, dry_run=False):
     codex_home, skills_dir = [p.expanduser().absolute() for p in (codex_home, skills_dir)]
-    copies = {skills_dir/"astra-team/SKILL.md": ROOT/"SKILL.md"}
+    copies = {skills_dir/"astra-team"/name: ROOT/name for name in ("SKILL.md", "visual-work.md")}
     for role in ("astra-team-luna", "astra-team-sol", "astra-team-review"):
         copies[codex_home/"agents"/f"{role}.toml"] = ROOT/f"{role}.toml"
     changes = managed_changes(codex_home, copies)

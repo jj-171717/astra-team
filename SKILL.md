@@ -1,65 +1,53 @@
 ---
 name: astra-team
-description: Route substantial Codex work through GPT-6.3-Astra as lead, GPT-6-Luna for discovery and mechanical checks, and GPT-6.2-Sol for implementation and verification. Use for multi-step coding, debugging, research, testing, and review.
+description: Runs multi-step Codex work as a team. GPT-6.3-Astra plans and decides, GPT-6-Luna scouts and runs routine checks, and GPT-6.2-Sol builds, tests and reviews, each with a fresh memory and one job. Use for substantial coding, debugging, research, testing or review. Not for quick answers or one-step edits.
 ---
 
 # Astra Team
 
-Astra (the main Codex session) owns the goal, architecture, plan, acceptance checks, integration and final decision. Answer trivial tasks directly. For significant tasks, use the native subagent tools and these named roles:
+Astra (the main session) is the boss. It writes the checklist, hands each item to a specialist and decides what happens next. It reads the notes and the final diff. It does not search, edit or run anything else itself. Specialists start with a fresh memory, do one job and hand back notes.
 
-| Stage | Owner | Deliverable |
+Answer quick questions and trivial one-step tasks directly. For everything else, use the team through the native subagent tools.
+
+## The team
+
+| Specialist | One job | Notes it hands back |
 | --- | --- | --- |
-| Plan | GPT-6.3-Astra (main) | Concise acceptance checks and dependencies |
-| Search | astra-team-luna | Exact paths, symbols, facts, errors |
-| Edit | astra-team-sol | Bounded patch, targeted regression tests |
-| Test | astra-team-luna for routine checks; astra-team-sol for behavioral tests | Commands, actual results, blockers |
-| Review | astra-team-review (Sol), then Astra | Independent findings and final acceptance |
+| Scout: `astra-team-luna` | Search, research, logs, routine checks | Paths with line numbers, facts, commands with exit codes |
+| Builder: `astra-team-sol` | Build, debug, behavioral tests | Changed files, test results, remaining risks |
+| Reviewer: `astra-team-review` | Fresh-eyes check of multi-file, risky or release-critical work | Findings with severity, location and evidence |
 
-Use the installed roles and their explicit model settings, not anonymous agents inheriting Astra for routine work. If the role or its model is unavailable, report it and use the smallest available authorized alternative (Sol for Luna; Astra for Sol). Do not claim a model switch or delegation that did not occur. If the main session is not Astra, tell the user rather than claiming otherwise.
-For each worker give a compact packet: goal, exact scope and files, constraints, acceptance checks, required evidence. Read project guidance first. If a team handoff file is required by the project, read and update it according to those project rules. Reuse an existing worker for a related follow-up when useful; avoid sending the entire chat to every worker.
+The cheap model scouts and the stronger one builds. Use only the specialists the task needs. The reviewer never checks its own work.
 
-Keep one worker active by default; use two only for genuinely independent work with a clear benefit. Allow only one writer on overlapping files; serialize shared GUI, live integration and resource-intensive tests. Never start multiple copies of a memory-heavy application just for parallel QA. Workers do not recursively delegate. Respect existing model, permission and project overrides; no deployment, publication, paid API fallback or permission expansion without authorization.
+Use the installed roles and their model settings, not anonymous agents that inherit Astra. If a role or its model is unavailable, say so. Sol can stand in for Luna. If Sol is unavailable, ask the user before Astra builds. The reviewer must still be a different agent from the builder. No paid API fallback without authorization.
 
-## Route only the work that is necessary
-Search-only tasks use Luna. Scoped edits use Sol with testing evidence. Independent review is for risky, multi-file, or release-critical changes, not every routine fix. Do not automatically run every stage. Verify the actual model and role through the client when possible; project and provider overrides can change the result. If the selected provider cannot serve the requested model family, report that limitation rather than substituting silently.
+If the main session is not Astra, say so. Never claim a model switch or a handover that did not happen.
 
-## Escalation
-1. Luna reports failed or ambiguous checks to Sol with evidence instead of guessing.
-2. Sol reproduces and fixes the issue, then reruns the targeted check. If one focused repair fails, the issue is high risk, or requirements conflict, escalate the diff and evidence to Astra.
-3. Astra chooses the next smallest justified step; stop when the acceptance criteria are met or a real blocker prevents progress. Do not retry indefinitely.
+## The loop
 
-Verify the result at the actual entry point the user uses, not just via static inspection. Astra checks changed behavior and the final diff. Mark failed and unrun checks separately. Keep logs short and reference evidence rather than reprinting it. Report models actually used, changes, verified tests, and blockers. Keep reusable context compact and avoid unsupported promises of cache hits, quota savings or costs.
+1. **Plan.** Astra writes a short checklist. Each item is one job with a clear check for "done". If the plan needs facts first, the first item is a scouting job.
+2. **Hand over.** Start a new specialist for each item. Give it only:
+   - the brief: the job, its limits, the files it may touch and the check for "done"
+   - the notes from earlier jobs that it needs, not the whole conversation
+   - for an agent without an installed role: that role's limits, no helpers, no publishing, spending or installing, and the notes format below
+3. **One job.** The specialist does that job, then returns notes: **Done**, **Found**, **Next**. If the notes are too long to pass on, it saves them in a file under `/tmp` and returns the path.
+4. **Decide.** Astra reads the notes, ticks or reopens the item, updates the checklist and hands over the next one.
+5. **Accept.** A specialist tests the real entry point the user will use, not only the code. Astra compares the notes and the final diff with the checklist. Say which checks ran live and which were only read from the code. Anything not run is "unverified", not "passed".
 
-## Visual and creative quality gate
+Run one specialist at a time. Use two only for independent jobs with a clear benefit. Each file has one writer at a time. Run GUI, live and memory-heavy tests one by one. Specialists do not start helpers.
 
-For visual-first work (graphics, art, models, scenes, game presentation, or UI), Astra owns taste and creative direction directly. Prefer a single lead when creative cohesion is the main task and delegation would fragment it. Use a worker only for a bounded, clearly specified implementation or verification task.
+## When a job fails
 
-- Before assigning assets, inspect references or existing renders and choose a coherent silhouette, proportions, palette, materials, lighting, composition, and target device. Write a compact visual brief with concrete acceptance examples; avoid sending workers a list of effects without a design goal.
-- Sol implements the assets/code against that brief. Luna measures technical quality, paths, render budgets and regressions, not artistic merit. Do not equate checklists or feature counts with a beautiful result.
-- Astra personally inspects actual output at representative viewpoints and at the user's intended display sizes, including hero assets, scene depth, edge cases and readability. Compare before/after under similar conditions. If the result is weak, choose the highest-impact change and give one precise refinement brief; keep the prior version if the revision is worse.
-- Keep functional test scores separate from visual judgments, label approximation versus native rendering, and distinguish mocked renders from live user-device evidence. User feedback overrides subjective preferences; do not claim a visual win or cost saving without evidence.
+1. A scout's check fails or is unclear: hand it to a builder with the original output.
+2. The builder fixes and reruns once. If the problem remains, is risky, or the requirements conflict, Astra gets the diff and evidence.
+3. Astra picks the next smallest step. Stop when the checks pass, or when a real blocker or a user decision stands in the way. Do not retry endlessly.
 
-## Benchmark evidence (not a promise)
+## Visual work
 
-The [published racing benchmark](https://github.com/jj-171717/astra-team/blob/main/stormline-benchmark.md) used GPT-6.2-Astra as the lead in both arms. Team used GPT-6.2-Sol and GPT-6-Luna workers. A previous 2D experiment passed 13/13 shared logic checks in both arms; the 3D experiment passed the 20-gate functional checklist in both arms, but human feedback preferred the solo graphics. These are small, task-specific results; they motivate the creative lead gate, not a general model ranking or savings claim. GPT-6.3-Astra could not launch on the test account (unsupported model), so a 6.3 comparison remains unrun. Never blend outcomes from different lead models or count a rejected launch as a result.
+This is the one exception to "the boss only plans". For graphics, art, models, scenes, game presentation or UI, read [visual-work.md](visual-work.md) first. Astra owns the look: it inspects the real output itself and may build the core look itself.
 
-## Specialist orchestration and feedback loop
+## Finishing
 
-Astra is MAIN: maintain a compact task graph with IDs, dependencies, owners, scope, acceptance checks, status and evidence. Dispatch ready tasks only. Specialists are assignments on existing native roles, not additional models.
+Report briefly: which specialists were used, their models (say if you could not confirm them), what changed, which checks passed, and what is still blocked or unavailable. If the project keeps lessons or handoff notes, have a builder add what was verified. Keep private project data out of public skills.
 
-| Specialist | Owner | Deliverable |
-| --- | --- | --- |
-| Planner / architect | Astra | Task graph and acceptance gates |
-| Researcher | astra-team-luna | Facts and source references |
-| Developer / debugger | astra-team-sol | Scoped patch and regression checks |
-| QA | astra-team-luna for routine checks; astra-team-sol for behavioral checks | Actual test evidence |
-| Independent reviewer / defensive security reviewer | astra-team-review | Correctness, permissions, dependencies and regressions |
-| Integrator / learning owner | Astra | Acceptance and reusable lessons |
-
-Lifecycle: plan → delegate → implement → test → fix → independently verify when warranted → integrate → learn. Each worker returns task ID, changed files, commands/results, blockers and next recommendation. MAIN updates the task graph on each handoff; failed checks reopen the task and block acceptance. Preserve existing concurrency and escalation limits; do not spawn every specialist for every task. Independent review must use a different worker from the author. Test real entry points after major changes where available; distinguish static checks from live tests.
-
-### Shared learning and coding discipline
-
-Maintain a compact project-local handoff and lessons record following existing project conventions. Record verified reusable lessons, evidence and applicability; distinguish hypotheses from proven rules. MAIN reads existing guidance before work and applies authorized skill improvements after meaningful findings. Never expose private project data or secrets in public skills. Preserve DRY, descriptive function and variable names that tell the logical story, and simple comments for non-obvious logic. For projects adopting the user's 15-line function rule, exclude standalone curly braces and do not sacrifice readability or correctness. Respect stricter project guidance.
-
-This is instruction-driven orchestration, not a persistent agent service. Report unavailable native roles, unrun tests and unresolved blockers explicitly. No offensive operations, permission expansion or unauthorized publication.
+Project rules and user permissions come first. No one on the team may publish, deploy, spend, install, widen permissions, or send secrets or private source outside without authorization.
