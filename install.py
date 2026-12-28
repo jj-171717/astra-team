@@ -7,13 +7,36 @@ import json
 import datetime
 import os
 import re
+import shlex
 import shutil
 import tempfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parent
 TEAM = 'astra-team'
-V1_HASHES = {'SKILL.md': 'ba4506168a7b7cc1c5d1e0d6c9a511b73651765ea34de2e581d776fbe33afee0', 'astra-team-luna.toml': '5cc97c178bdae706824d0ba27174be2c0628b0cfba806ee1a3bc2c694e62fb25', 'astra-team-review.toml': '7d44e69fa7544b750eb175279d9ef5d4e530ff6fa754f2c9ee047545d8d11232', 'astra-team-sol.toml': '40ceac1ee5fd64dcb830bc354e5ff225fabaf5ef0a9e871f4847ff9c28701111'}
+HOOK = 'astra-team-readonly.py'
+# Codex reads this as a regex (it has characters beyond names and |), so anchor it.
+MATCHER = '^(Bash|apply_patch|Edit|Write|.*spawn_agent)$'
+# Matchers this installer wrote before.
+OLD_MATCHERS = ('Bash|apply_patch|Edit|Write',)
+# Every released version of each file, so upgrades work without a manifest.
+KNOWN_HASHES = {
+    'SKILL.md': (
+        'd4a85e3c881b11db65fd6ff95dd3f0674b4e05009a749716644c9be3143c69fd',
+        '74b429d7419988ab188db1d77c500b7705ab368ce3a6e737debaf5ebed54468b',
+        'b3752f331821453bad114487e8c54e42b2e98c2295aa615dc55d48cc4a0e0be7',
+        'ba4506168a7b7cc1c5d1e0d6c9a511b73651765ea34de2e581d776fbe33afee0',
+    ),
+    'astra-team-luna.toml': (
+        '5cc97c178bdae706824d0ba27174be2c0628b0cfba806ee1a3bc2c694e62fb25',
+    ),
+    'astra-team-review.toml': (
+        '7d44e69fa7544b750eb175279d9ef5d4e530ff6fa754f2c9ee047545d8d11232',
+    ),
+    'astra-team-sol.toml': (
+        '40ceac1ee5fd64dcb830bc354e5ff225fabaf5ef0a9e871f4847ff9c28701111',
+    ),
+}
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -44,7 +67,7 @@ def managed_changes(home, mapping):
         if dest.exists():
             old = dest.read_bytes()
             if old != data:
-                if digest(old) not in (previous.get(key), V1_HASHES.get(key)):
+                if digest(old) not in (previous.get(key), *KNOWN_HASHES.get(key, ())):
                     raise ValueError(f"Locally customized or unknown file: {dest}")
                 changes[dest] = data
         else:
@@ -125,7 +148,7 @@ BEGIN = "<!-- astra-team:begin -->"
 END = "<!-- astra-team:end -->"
 BLOCK = f"""{BEGIN}
 ## Astra Team (default workflow)
-Use the $astra-team skill for substantial coding, debugging, research, test and review tasks. GPT-6.3-Astra leads and decides; use the named astra-team-luna role for discovery and routine checks, astra-team-sol for implementation and behavioral tests, and astra-team-review for independent review. Escalate failures Luna → Sol → Astra. Answer trivial tasks directly. Do not recursively delegate from a worker. Respect project instructions and permissions, avoid overlapping writes, and verify actual results.
+Use the $astra-team skill for substantial coding, debugging, research, test and review tasks. GPT-6.3-Astra only plans and decides; it hands each checklist item to a fresh specialist with a brief and the earlier notes: astra-team-luna scouts and runs routine checks, astra-team-sol builds and tests, astra-team-review checks independently. Escalate failures Luna → Sol → Astra. Answer trivial tasks directly. Do not recursively delegate from a worker. Respect project instructions and permissions, avoid overlapping writes, and verify actual results.
 {END}"""
 
 def model_config(old):
@@ -164,11 +187,52 @@ def guidance(old):
         return old[:old.index(BEGIN)] + BLOCK + old[old.index(END)+len(END):]
     return old + ("" if not old or old.endswith("\n\n") else "\n" if old.endswith("\n") else "\n\n") + BLOCK + "\n"
 
+def register_hook(old, script):
+    """Return hooks.json text with the read-only hook added; keep everything else."""
+    try:
+        config = json.loads(old) if old is not None else {}
+    except ValueError as e:
+        raise ValueError(f"hooks.json is not valid JSON: {e}")
+    events = config.get("hooks", {}) if isinstance(config, dict) else None
+    groups = events.get("PreToolUse", []) if isinstance(events, dict) else None
+    if not isinstance(groups, list) or not all(
+            isinstance(g, dict) and isinstance(g.get("hooks"), list)
+            and all(isinstance(h, dict) for h in g["hooks"]) for g in groups):
+        raise ValueError("hooks.json has an unexpected shape; nothing was changed")
+    path = shlex.quote(str(script))
+    # A missing script must not block anything: python3 would exit 2, which Codex reads as "block".
+    # -I: other files in the hooks folder must not replace standard library modules.
+    command = f"[ ! -f {path} ] || python3 -I {path}"
+    written = (command, f"[ ! -f {path} ] || python3 {path}")
+    found = [(g, h) for g in groups for h in g["hooks"] if HOOK in str(h.get("command"))]
+    changed = not found
+    for group, hook in found:
+        if hook.get("command") == command and group.get("matcher") == MATCHER:
+            continue
+        if (hook.get("command") in written and group.get("matcher") in (MATCHER, *OLD_MATCHERS)
+                and len(group["hooks"]) == 1):
+            hook["command"], group["matcher"], changed = command, MATCHER, True
+        else:
+            print(f"Note: hooks.json has an edited entry for {HOOK}; left as it is.")
+    if not changed:
+        return old
+    if not found:
+        groups.append({"matcher": MATCHER, "hooks": [{"type": "command", "command": command}]})
+    events["PreToolUse"] = groups
+    config["hooks"] = events
+    return json.dumps(config, indent=2, ensure_ascii=False) + "\n"
+
+def is_windows():
+    return os.name == "nt"
+
 def install(codex_home, skills_dir, keep_model=False, dry_run=False):
     codex_home, skills_dir = [p.expanduser().absolute() for p in (codex_home, skills_dir)]
-    copies = {skills_dir/"astra-team/SKILL.md": ROOT/"SKILL.md"}
+    copies = {skills_dir/"astra-team"/name: ROOT/name for name in ("SKILL.md", "visual-work.md")}
     for role in ("astra-team-luna", "astra-team-sol", "astra-team-review"):
         copies[codex_home/"agents"/f"{role}.toml"] = ROOT/f"{role}.toml"
+    windows = is_windows()  # the registered command needs a POSIX shell
+    if not windows:
+        copies[codex_home/"hooks"/HOOK] = ROOT/HOOK
     changes = managed_changes(codex_home, copies)
     # Preserve both instruction files when present, as override may later be removed.
     files = [codex_home/"AGENTS.md"]
@@ -186,7 +250,18 @@ def install(codex_home, skills_dir, keep_model=False, dry_run=False):
         new = model_config(old)
         if new != old:
             changes[config] = new.encode("utf-8")
+    if windows:
+        print("Windows: the read-only hook is not installed; read-only helpers rely on instructions there.")
+    else:
+        hooks = codex_home/"hooks.json"
+        validate_path(hooks)
+        old = hooks.read_text(encoding="utf-8") if hooks.exists() else None
+        new = register_hook(old, codex_home/"hooks"/HOOK)
+        if new != old:
+            changes[hooks] = new.encode("utf-8")
     apply_changes(codex_home, changes, dry_run)
+    if not dry_run and not windows:
+        print("The read-only hook does nothing yet: Codex skips it until you review and trust it with /hooks.")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

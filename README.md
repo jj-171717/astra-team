@@ -1,6 +1,11 @@
 # Astra Team
 
-Codex-native counterpart to [Opus Team](https://github.com/jj-171717/opus-team). An Astra lead uses Luna for quick discovery and routine checks, and Sol for implementation, behavioral testing and independent review. Failed checks escalate Luna → Sol → Astra. Small tasks stay with the lead.
+Codex-native counterpart to [Opus Team](https://github.com/jj-171717/opus-team). It works like a small team:
+
+- **Astra is the boss.** It writes a checklist, hands out each job and makes the final decision. It does not search, build or test itself, except for visual work, where it owns the look.
+- **Luna scouts.** The cheapest model searches and runs routine checks.
+- **Sol builds.** A separate Sol reviews risky or multi-file work.
+- **Every helper starts fresh.** It gets a brief and the notes from earlier jobs, does one job, and hands back its own notes.
 
 ## Install for all local Codex projects
 
@@ -17,21 +22,37 @@ The installer copies the skill to the personal skills directory and the custom a
 
 Open a fresh Codex session; select Astra if a project/client overrides the default. Invoke `$astra-team` explicitly or ask for a scoped task and check the subagents list (CLI: `/subagents`) for the named roles and models. A smoke test in a disposable repo should show Luna locate a symbol, Sol implement a small testable change and the reviewer find or rule out an actual problem. This does not change other computers, ChatGPT web chats, or managed cloud configs.
 
-The routing is instruction-driven. Role files request explicit model settings; execution follows the installed Codex client's capabilities and your existing account and sandbox. No paid fallback, guaranteed cache hit, or guaranteed quota savings. Read-only roles are instructions, not a separate sandbox boundary.
+The routing is instruction-driven. Role files request explicit model settings; execution follows the installed Codex client's capabilities and your existing account and sandbox. No paid fallback, guaranteed cache hit, or guaranteed quota savings.
+
+## Read-only helpers
+
+A hook stops the scout and the reviewer from editing files, starting other agents and running common file-changing shell commands such as `rm`, `sed -i`, `git commit` and `>` redirects. Shell writes under `/tmp` are allowed. It does not affect Astra, the builder or your other agents.
+
+**The hook does nothing until you trust it.** After installing, open Codex, run `/hooks`, then review and trust the Astra Team hook. Until then, Codex skips it. The trust covers the hook's entry in `hooks.json`, not the script, so later updates to the script run without asking you again.
+
+This guards against accidents. It is not a security sandbox: a script or `python -c` can still write files. On Windows the hook is not installed, so the read-only roles rely on their instructions there.
+
+## Does it save usage?
+
+Not measured yet. [evals/](evals/README.md) compares the team with Astra working alone on three small tasks, and records tokens, time and pass or fail. It uses your own Codex usage, and Codex has no spending cap for these runs.
+
+```sh
+python3 evals/run.py --dry-run
+```
 
 ## Validation
 
 ```sh
-python3 -m unittest -v test_install
+python3 -m unittest discover -v
 ```
 
-This checks dry-run, configuration preservation, idempotency, conflicts, override handling, and agent model definitions. Live subagent behavior depends on your actual client and credentials and is not demonstrated by installer tests.
+This checks the installer, the read-only hook and the eval runner. Live subagent behavior depends on your actual client and credentials and is not demonstrated by installer tests.
 
 Official docs: [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Skills](https://learn.chatgpt.com/docs/build-skills).
 
 ## v1.1 improvements
 
-Only necessary stages are delegated; one worker by default, with parallelism reserved for independent work. The installer records hashes for safe upgrades, preserves customized files, and rolls back already-written files if a later write fails. Backups remain available for recovery.
+The installer records hashes for safe upgrades, preserves customized files, and rolls back already-written files if a later write fails. Backups remain available for recovery.
 
 A custom non-OpenAI provider is never silently switched: install with `--keep-model` first and select an Astra-compatible provider/model in your client if desired. Worker model availability depends on the active provider.
 
@@ -40,3 +61,6 @@ A custom non-OpenAI provider is never silently switched: install with `--keep-mo
 
 - **GPT-6.3-Astra short-prompt rematch:** [report, screenshots and source](short-prompt-63/short-prompt-benchmark.md) · [play both games](https://jj-171717.github.io/astra-team/short-prompt-63/). A = Team; B = Solo. Different open-ended game designs; the prompt omitted the original fixed checklist, so no comparable 100/100 score is claimed.
 - **GPT-6.2-Astra full-prompt rematch:** [report](stormline-benchmark.md) · [play both](https://jj-171717.github.io/astra-team/). Previous results remain intact.
+- **First 3D round (GPT-6.2-Astra):** [report](racing-pro-benchmark.md).
+
+Both GPT-6.2 rounds passed the same 20 checks in both arms. The owner preferred the solo graphics in the first round and the team graphics in the rematch. In the 6.3 trial the team took 648 seconds and solo took 451. Token and cost savings have not been measured. All of these runs used earlier versions of the skill.
