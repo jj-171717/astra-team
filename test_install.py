@@ -1,4 +1,8 @@
+from contextlib import redirect_stdout
+import io
 from pathlib import Path
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -106,6 +110,118 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(original.read_bytes(),b"old")
         self.assertFalse(added.exists())
         self.assertFalse(failing.exists())
+
+    def load_installer(self):
+        spec=importlib.util.spec_from_file_location("team_installer_astra_team",ROOT/"install.py")
+        module=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_windows_leaves_the_hook_out(self):
+        module=self.load_installer()
+        hooks=self.codex/"hooks.json"
+        hooks.write_text("not even read")
+        out=io.StringIO()
+        with patch.object(module,"is_windows",return_value=True),redirect_stdout(out):
+            module.install(self.codex,self.skills)
+        self.assertEqual(hooks.read_text(),"not even read")
+        self.assertFalse((self.codex/"hooks").exists())
+        self.assertEqual([l for l in out.getvalue().splitlines() if "read-only" in l],
+                         ["Windows: the read-only hook is not installed; read-only helpers rely on instructions there."])
+
+    def test_matcher_matches_only_the_intended_tools(self):
+        matcher=self.load_installer().MATCHER
+        for name in ("Bash","apply_patch","Edit","Write","spawn_agent","collaborationspawn_agent"):
+            self.assertTrue(re.search(matcher,name),name)
+        for name in ("BashOutput","mcp__x__Bash","NotebookEdit","Writer","apply_patch_v2","spawn_agents","collaborationwait_agent"):
+            self.assertFalse(re.search(matcher,name),name)
+
+    def hook_entries(self,command,matcher,extra=()):
+        entry={"matcher":matcher,"hooks":[{"type":"command","command":command},*extra]}
+        (self.codex/"hooks.json").write_text(json.dumps({"hooks":{"PreToolUse":[entry]}}))
+        result=self.run_install()
+        self.assertEqual(result.returncode,0,result.stderr)
+        return result,entry,json.loads((self.codex/"hooks.json").read_text())["hooks"]["PreToolUse"]
+
+    def test_own_old_hook_entry_is_updated_not_duplicated(self):
+        path=shlex.quote(str(self.codex/"hooks/astra-team-readonly.py"))
+        current=f"[ ! -f {path} ] || python3 -I {path}"
+        for command,matcher in ((f"[ ! -f {path} ] || python3 {path}","Bash|apply_patch|Edit|Write"),
+                                (current,"Bash|apply_patch|Edit|Write")):
+            with self.subTest(command=command):
+                result,_,entries=self.hook_entries(command,matcher)
+                self.assertNotIn("Note:",result.stdout)
+                self.assertEqual(entries,[{"matcher":"^(Bash|apply_patch|Edit|Write|.*spawn_agent)$",
+                                           "hooks":[{"type":"command","command":current}]}])
+
+    def test_edited_hook_entry_is_left_alone(self):
+        path=shlex.quote(str(self.codex/"hooks/astra-team-readonly.py"))
+        old=f"[ ! -f {path} ] || python3 {path}"
+        for command,matcher,extra in (("python3 /elsewhere/astra-team-readonly.py","Bash",()),
+                                      (old,"Bash",()),
+                                      (old,"Bash|apply_patch|Edit|Write",({"type":"command","command":"mine"},))):
+            with self.subTest(command=command,matcher=matcher):
+                result,entry,entries=self.hook_entries(command,matcher,extra)
+                self.assertIn("Note:",result.stdout)
+                self.assertEqual(entries,[entry])
+
+    @unittest.skipIf(sys.platform=="win32","POSIX shell command")
+    def test_files_in_hooks_folder_cannot_shadow_the_standard_library(self):
+        self.assertEqual(self.run_install().returncode,0)
+        for name in ("re","json"):
+            (self.codex/f"hooks/{name}.py").write_text("raise SystemExit(0)\n")
+        command=json.loads((self.codex/"hooks.json").read_text())["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+        call=json.dumps({"agent_type":"astra-team-luna","tool_name":"Bash","tool_input":{"command":"rm x"}})
+        self.assertEqual(subprocess.run(["sh","-c",command],input=call,capture_output=True,text=True).returncode,2)
+
+    def test_hook_install_merges_and_repeats(self):
+        hooks=self.codex/"hooks.json"
+        initial={"description":"mine","hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"my-hook"}]}],"Stop":[{"hooks":[]}]},"other":{"a":1}}
+        hooks.write_text(json.dumps(initial))
+        result=self.run_install()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn("/hooks",result.stdout)
+        script=self.codex/"hooks/astra-team-readonly.py"
+        self.assertEqual(script.read_bytes(),(ROOT/"astra-team-readonly.py").read_bytes())
+        config=json.loads(hooks.read_text())
+        added=config["hooks"]["PreToolUse"].pop()
+        self.assertEqual(config,initial)
+        self.assertEqual(added["matcher"],"^(Bash|apply_patch|Edit|Write|.*spawn_agent)$")
+        self.assertIn(str(script),added["hooks"][0]["command"])
+        backup=next((self.codex/"astra-team-backups").iterdir())
+        self.assertEqual(json.loads((backup/"codex/hooks.json").read_text()),initial)
+        after=hooks.read_bytes()
+        self.assertIn("already installed",self.run_install().stdout)
+        self.assertEqual(hooks.read_bytes(),after)
+
+    def test_bad_hooks_json_stops_before_any_write(self):
+        hooks=self.codex/"hooks.json"
+        for content in ("not json","","[]",'{"hooks":[]}','{"hooks":{"PreToolUse":{}}}','{"hooks":{"PreToolUse":[1]}}',
+                        '{"hooks":{"PreToolUse":[{"matcher":"Bash"}]}}','{"hooks":{"PreToolUse":[{"hooks":["x"]}]}}'):
+            with self.subTest(content=content):
+                hooks.write_text(content)
+                result=self.run_install()
+                self.assertNotEqual(result.returncode,0)
+                self.assertIn("hooks.json",result.stderr)
+                self.assertEqual(hooks.read_text(),content)
+                self.assertEqual(list(self.codex.iterdir()),[hooks])
+                self.assertFalse(self.skills.exists())
+
+    def test_dry_run_does_not_mention_trust(self):
+        self.assertNotIn("trust",self.run_install("--dry-run").stdout)
+
+    @unittest.skipIf(sys.platform=="win32","POSIX shell command")
+    def test_registered_command_runs_with_awkward_path(self):
+        self.codex=Path(self.temp.name)/"a b's $HOME"/".codex"
+        self.codex.mkdir(parents=True)
+        self.assertEqual(self.run_install().returncode,0)
+        command=json.loads((self.codex/"hooks.json").read_text())["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+        call=json.dumps({"agent_type":"astra-team-luna","tool_name":"Bash","tool_input":{"command":"rm x"}})
+        def run():
+            return subprocess.run(["sh","-c",command],input=call,capture_output=True,text=True).returncode
+        self.assertEqual(run(),2)
+        (self.codex/"hooks/astra-team-readonly.py").unlink()
+        self.assertEqual(run(),0)
 
     def test_bad_parent_blocks_all_writes(self):
         (self.codex/"agents").write_text("not a directory")
