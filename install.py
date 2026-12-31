@@ -27,6 +27,7 @@ KNOWN_HASHES = {
         '74b429d7419988ab188db1d77c500b7705ab368ce3a6e737debaf5ebed54468b',
         'b3752f331821453bad114487e8c54e42b2e98c2295aa615dc55d48cc4a0e0be7',
         'ba4506168a7b7cc1c5d1e0d6c9a511b73651765ea34de2e581d776fbe33afee0',
+        'd0b0470c35f409e0aa2206a09bca7b0ae0b4c5949e182a297592a6b52642a9c0',
     ),
     'astra-team-luna.toml': (
         '5cc97c178bdae706824d0ba27174be2c0628b0cfba806ee1a3bc2c694e62fb25',

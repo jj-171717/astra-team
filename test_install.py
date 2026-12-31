@@ -75,6 +75,13 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(obj["name"],f"astra-team-{role}")
             self.assertEqual((obj["model"],obj["model_reasoning_effort"]),(model,effort))
             self.assertTrue(obj["developer_instructions"])
+    def test_previous_release_upgrades(self):
+        folder = Path(__file__).parent
+        released = subprocess.check_output(['git','show','caae834:SKILL.md'],cwd=folder)
+        installer = {}
+        exec((folder/'install.py').read_text(encoding='utf8'),dict(__file__=str(folder/'install.py'),__name__='x'),installer)
+        self.assertIn(hashlib.sha256(released).hexdigest(),installer['KNOWN_HASHES']['SKILL.md'])
+
     def test_upgrade_and_custom_edit(self):
         self.assertEqual(self.run_install().returncode,0)
         skill=self.skills/"astra-team/SKILL.md"
