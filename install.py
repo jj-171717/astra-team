@@ -22,6 +22,7 @@ OLD_MATCHERS = ('Bash|apply_patch|Edit|Write',)
 # Every released version of each file, so upgrades work without a manifest.
 KNOWN_HASHES = {
     'SKILL.md': (
+        '47a9932e8e7623f5bc942326f133b60e79cea807387dd493dc1ca2bef2354318',
         'd4a85e3c881b11db65fd6ff95dd3f0674b4e05009a749716644c9be3143c69fd',
         '74b429d7419988ab188db1d77c500b7705ab368ce3a6e737debaf5ebed54468b',
         'b3752f331821453bad114487e8c54e42b2e98c2295aa615dc55d48cc4a0e0be7',
@@ -227,7 +228,7 @@ def is_windows():
 
 def install(codex_home, skills_dir, keep_model=False, dry_run=False):
     codex_home, skills_dir = [p.expanduser().absolute() for p in (codex_home, skills_dir)]
-    copies = {skills_dir/"astra-team"/name: ROOT/name for name in ("SKILL.md", "visual-work.md")}
+    copies = {skills_dir/"astra-team"/name: ROOT/name for name in ("SKILL.md", "board.py", "visual-work.md")}
     for role in ("astra-team-luna", "astra-team-sol", "astra-team-review"):
         copies[codex_home/"agents"/f"{role}.toml"] = ROOT/f"{role}.toml"
     windows = is_windows()  # the registered command needs a POSIX shell

@@ -64,3 +64,7 @@ A custom non-OpenAI provider is never silently switched: install with `--keep-mo
 - **First 3D round (GPT-6.2-Astra):** [report](racing-pro-benchmark.md).
 
 Both GPT-6.2 rounds passed the same 20 checks in both arms. The owner preferred the solo graphics in the first round and the team graphics in the rematch. In the 6.3 trial the team took 648 seconds and solo took 451. Token and cost savings have not been measured. All of these runs used earlier versions of the skill.
+
+## Project coordination
+
+See [the local board guide](COORDINATION.md) for worktrees, checkpoints, live status and independent acceptance.
