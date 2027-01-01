@@ -19,7 +19,9 @@ EVALS = Path(__file__).resolve().parent
 REPO = EVALS.parent
 MODEL = "gpt-6.3-astra"
 # What install.py copies, apart from what it merges: (file here, folder it goes to, path in it).
-MANAGED = (*(("skills", name, f"astra-team/{name}") for name in ("SKILL.md", "visual-work.md")),
+RUNTIME = runpy.run_path(str(REPO/'roster.py'))['RUNTIME']
+SUPPORT = ('SKILL.md','visual-work.md','COORDINATION.md','RESEARCH.md',*RUNTIME)
+MANAGED = (*(("skills", name, f"astra-team/{name}") for name in SUPPORT),
            *(("codex", f"astra-team-{role}.toml", f"agents/astra-team-{role}.toml") for role in ("luna", "sol", "review")),
            ("codex", "astra-team-readonly.py", "hooks/astra-team-readonly.py"))
 # Errors that every later run would hit too.

@@ -2,6 +2,7 @@
 """Install Astra Team in the user's local Codex configuration."""
 from pathlib import Path
 import argparse
+import runpy
 import hashlib
 import json
 import datetime
@@ -14,6 +15,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent
 TEAM = 'astra-team'
+RUNTIME = runpy.run_path(str(ROOT/'roster.py'))['RUNTIME']
 HOOK = 'astra-team-readonly.py'
 # Codex reads this as a regex (it has characters beyond names and |), so anchor it.
 MATCHER = '^(Bash|apply_patch|Edit|Write|.*spawn_agent)$'
@@ -22,12 +24,13 @@ OLD_MATCHERS = ('Bash|apply_patch|Edit|Write',)
 # Every released version of each file, so upgrades work without a manifest.
 KNOWN_HASHES = {
     'SKILL.md': (
+        'd0b0470c35f409e0aa2206a09bca7b0ae0b4c5949e182a297592a6b52642a9c0',
+        '1f3aceea08baf2979b880caf82fc45c621b05e6c4cf5344da6da5f9c164cefd5',
         '47a9932e8e7623f5bc942326f133b60e79cea807387dd493dc1ca2bef2354318',
         'd4a85e3c881b11db65fd6ff95dd3f0674b4e05009a749716644c9be3143c69fd',
         '74b429d7419988ab188db1d77c500b7705ab368ce3a6e737debaf5ebed54468b',
         'b3752f331821453bad114487e8c54e42b2e98c2295aa615dc55d48cc4a0e0be7',
         'ba4506168a7b7cc1c5d1e0d6c9a511b73651765ea34de2e581d776fbe33afee0',
-        'd0b0470c35f409e0aa2206a09bca7b0ae0b4c5949e182a297592a6b52642a9c0',
     ),
     'astra-team-luna.toml': (
         '5cc97c178bdae706824d0ba27174be2c0628b0cfba806ee1a3bc2c694e62fb25',
@@ -150,7 +153,7 @@ BEGIN = "<!-- astra-team:begin -->"
 END = "<!-- astra-team:end -->"
 BLOCK = f"""{BEGIN}
 ## Astra Team (default workflow)
-Use the $astra-team skill for substantial coding, debugging, research, test and review tasks. GPT-6.3-Astra only plans and decides; it hands each checklist item to a fresh specialist with a brief and the earlier notes: astra-team-luna scouts and runs routine checks, astra-team-sol builds and tests, astra-team-review checks independently. Escalate failures Luna → Sol → Astra. Answer trivial tasks directly. Do not recursively delegate from a worker. Respect project instructions and permissions, avoid overlapping writes, and verify actual results.
+Use the astra-team skill for each new team task. Astra coordinates. Run one research pass through the existing scout before answering or implementing. Reuse its handoff. Follow the returned waves, require fresh regression tests and independent review for changes, and verify the tested commit. Never recursively delegate. Respect project instructions and permissions.
 {END}"""
 
 def model_config(old):
@@ -229,7 +232,7 @@ def is_windows():
 
 def install(codex_home, skills_dir, keep_model=False, dry_run=False):
     codex_home, skills_dir = [p.expanduser().absolute() for p in (codex_home, skills_dir)]
-    copies = {skills_dir/"astra-team"/name: ROOT/name for name in ("SKILL.md", "board.py", "visual-work.md")}
+    copies = {skills_dir/"astra-team"/name: ROOT/name for name in ("SKILL.md", "visual-work.md", "COORDINATION.md", "RESEARCH.md", *RUNTIME)}
     for role in ("astra-team-luna", "astra-team-sol", "astra-team-review"):
         copies[codex_home/"agents"/f"{role}.toml"] = ROOT/f"{role}.toml"
     windows = is_windows()  # the registered command needs a POSIX shell

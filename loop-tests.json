@@ -1,0 +1,77 @@
+{
+  "focus": {
+    "unittest": [
+      "test_revision.RevisionTests.test_stale_after_commit",
+      "test_team.Tests.test_bug_reproduces_before_editing",
+      "test_suite.SuiteTests.test_red_regression_then_green",
+      "test_performance.PerformanceTests.test_quality_miss_is_not_a_successful_test",
+      "test_profiles.ProfileTests.test_native_dispatch",
+      "test_research.ResearchTests.test_all_new_tasks_go_to_one_scout",
+      "test_research.ResearchTests.test_browser_game_has_one_owner_before_review",
+      "test_v4.ResearchTests",
+      "test_v4.FocusTests",
+      "test_v4.BenchmarkTests"
+    ]
+  },
+  "regression": {
+    "unittest": [
+      "discover"
+    ]
+  },
+  "extra": {
+    "style": [
+      "python3",
+      "-B",
+      "check.py",
+      "bench.py",
+      "board.py",
+      "brief.py",
+      "check.py",
+      "compare.py",
+      "gate.py",
+      "guard.py",
+      "loop.py",
+      "research.py",
+      "roster.py",
+      "routing.py",
+      "spending.py",
+      "suite.py",
+      "team.py",
+      "test_board.py",
+      "test_brief.py",
+      "test_gate.py",
+      "test_guard.py",
+      "test_loop.py",
+      "test_performance.py",
+      "test_profiles.py",
+      "test_research.py",
+      "test_revision.py",
+      "test_routing.py",
+      "test_spending.py",
+      "test_suite.py",
+      "test_team.py",
+      "test_v4.py",
+      "verify_shop.py"
+    ]
+  },
+  "protect": [
+    "test_board.py",
+    "test_brief.py",
+    "test_gate.py",
+    "test_guard.py",
+    "test_loop.py",
+    "test_performance.py",
+    "test_routing.py",
+    "test_spending.py",
+    "test_suite.py",
+    "test_team.py",
+    "fixture/shop.py",
+    "test_revision.py",
+    "test_profiles.py",
+    "test_research.py",
+    "test_v4.py",
+    "test_install.py",
+    "test_evals.py",
+    "test_readonly_hook.py"
+  ]
+}

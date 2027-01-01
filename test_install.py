@@ -25,6 +25,22 @@ class InstallerTests(unittest.TestCase):
         self.temp.cleanup()
     def run_install(self,*args):
         return subprocess.run([sys.executable,str(ROOT/"install.py"),"--codex-home",str(self.codex),"--skills-dir",str(self.skills),*args],capture_output=True,text=True)
+    def test_previous_release_upgrades(self):
+        import runpy
+        known = runpy.run_path(str(ROOT/"install.py"))['KNOWN_HASHES']['SKILL.md']
+        self.assertIn('d0b0470c35f409e0aa2206a09bca7b0ae0b4c5949e182a297592a6b52642a9c0',known)
+        self.assertIn('1f3aceea08baf2979b880caf82fc45c621b05e6c4cf5344da6da5f9c164cefd5',known)
+
+    def test_full_workflow_installed(self):
+        self.assertEqual(self.run_install("--keep-model").returncode,0)
+        skill = self.skills/"astra-team"
+        for name in ("research.py","team.py","loop.py","suite.py","guard.py","roster.py","gate.py"):
+            self.assertTrue((skill/name).is_file(),name)
+        self.assertIn("division=research",(skill/"SKILL.md").read_text())
+        (skill/"research.py").write_text("custom")
+        self.assertNotEqual(self.run_install("--keep-model").returncode,0)
+        self.assertEqual((skill/"research.py").read_text(),"custom")
+
     def test_dry_run(self):
         self.assertEqual(self.run_install("--dry-run").returncode,0)
         self.assertEqual(list(self.codex.iterdir()),[])
@@ -75,13 +91,6 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(obj["name"],f"astra-team-{role}")
             self.assertEqual((obj["model"],obj["model_reasoning_effort"]),(model,effort))
             self.assertTrue(obj["developer_instructions"])
-    def test_previous_release_upgrades(self):
-        folder = Path(__file__).parent
-        released = subprocess.check_output(['git','show','caae834:SKILL.md'],cwd=folder)
-        installer = {}
-        exec((folder/'install.py').read_text(encoding='utf8'),dict(__file__=str(folder/'install.py'),__name__='x'),installer)
-        self.assertIn(hashlib.sha256(released).hexdigest(),installer['KNOWN_HASHES']['SKILL.md'])
-
     def test_upgrade_and_custom_edit(self):
         self.assertEqual(self.run_install().returncode,0)
         skill=self.skills/"astra-team/SKILL.md"

@@ -1,11 +1,51 @@
-# Astra Team
+# Astra Team 4.0.0
 
 Codex-native counterpart to [Opus Team](https://github.com/jj-171717/opus-team). It works like a small team:
 
-- **Astra is the boss.** It writes a checklist, hands out each job and makes the final decision. It does not search, build or test itself, except for visual work, where it owns the look.
+- **Astra is the boss.** It writes a checklist, hands out each job and makes the final decision. It coordinates the work and owns the visual direction.
 - **Luna scouts.** The cheapest model searches and runs routine checks.
 - **Sol builds.** A separate Sol reviews risky or multi-file work.
 - **Every helper starts fresh.** It gets a brief and the notes from earlier jobs, does one job, and hands back its own notes.
+
+## Browser games
+
+See [the web-game pilot](WEB-GAMES.md) for a single-owner creative pass,
+live browser checks and a blind rematch. It is separate from the Unity route.
+
+## Research, testing and repair in 4.0.0
+
+Every new team task starts with the existing scout. The planner maps 28 job
+briefs onto the three native workers. A routine lookup uses the scout's answer
+directly. The lead chooses only the work the task requires. Effort tiers guide
+the brief. Native model settings stay in their existing agent files.
+
+    S="$HOME/.agents/skills/astra-team"
+    python3 -B "$S/roster.py" verify "${CODEX_HOME:-$HOME/.codex}/agents"
+    python3 -B "$S/team.py" plan bug --run order-12 --details
+
+These commands check installed definitions and show a plan. The host launches
+workers. Read the [research guide](RESEARCH.md) to record the handoff.
+Use the same run ID for research, implementation and retries. Follow the
+[repair procedure](TESTING.md) to pin the focused test and regression
+suite. Each repair needs a new revision. Before delivery run
+`python3 -B "$S/loop.py" verify SID` from the project root.
+
+The [project board](COORDINATION.md) tracks dependencies, worktrees,
+file ownership, decisions, approval and live status. Use `board.py status --watch`
+for the local progress display. The board is shared across teams. The research,
+usage, route and loop databases are separate. No background job runs.
+
+A pass may use Eco, Balanced or Performance with estimated worker allowances
+of 14k, 36k or 90k tokens. Use one 2,000-token claim per worker, including
+the scout. If a measured matched Opus baseline exists, preview with
+`--opus-usd BASELINE --estimate-usd ESTIMATE` and reserve with `--book KEY`.
+Use a separate key for research. Only dispatch on a reservation or an explicit
+unpriced dispatch. The 49% planning ceiling applies to all booked estimates
+combined. It cannot enforce provider billing. Never infer prices from tokens.
+
+See [evaluation](EVALUATION.md) for the separate performance target.
+**Live quality and cost are unverified.** Run development checks from the
+repository root using the reviewed [test plan](loop-tests.json).
 
 ## Install for all local Codex projects
 

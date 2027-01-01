@@ -264,13 +264,13 @@ class RunnerTests(unittest.TestCase):
         result = RUNNER["subprocess"].run([sys.executable, str(EVALS.parent / "install.py"), "--codex-home", str(home),
                                            "--skills-dir", str(skills)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(RUNNER["check_installed"](home, skills)), 6)
+        self.assertEqual(len(RUNNER["check_installed"](home, skills)), len(RUNNER['MANAGED']))
 
     def test_preflight_on_windows_does_not_expect_the_hook(self):
         self.installed("codex", "hooks/astra-team-readonly.py").unlink()
         check = RUNNER["check_installed"]
         with patch.dict(check.__globals__, {"is_windows": lambda: True}):
-            self.assertEqual(len(check(self.root / "codex-home", self.root / "user/.agents/skills")), 5)
+            self.assertEqual(len(check(self.root / "codex-home", self.root / "user/.agents/skills")), len(RUNNER['MANAGED'])-1)
 
     def test_output_that_is_not_utf8_does_not_stop_the_run(self):
         script = r"""import sys
@@ -282,7 +282,10 @@ sys.stderr.buffer.write(b'\xfe')"""
     def test_results_keep_installed_hashes_and_solo_needs_none(self):
         self.run_evals("--yes", "--tasks", "bug")
         installed = json.loads(self.out.read_text())["settings"]["installed"]
-        self.assertEqual(len(installed), 6)
+        self.assertEqual(len(installed),len(RUNNER['MANAGED']))
+        self.assertIn('research.py',installed)
+        self.assertIn('loop.py',installed)
+        self.assertIn('board.py',installed)
         for name, value in installed.items():
             self.assertEqual(value, RUNNER["hashlib"].sha256((EVALS.parent / name).read_bytes()).hexdigest())
         self.installed("codex", "hooks/astra-team-readonly.py").unlink()
